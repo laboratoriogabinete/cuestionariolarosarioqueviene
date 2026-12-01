@@ -1,10 +1,9 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="styles.css"><title>Panel · Termómetro de la sala</title>
 <script src="qrcode.js"></script></head>
 <body><div class="wrap"><div id="root"></div></div>
 <script type="module">
-import {Q} from './questions.js'; import {getApi,demoMode} from './db.js'; import {el,logos,tot,qrSvg,voteUrl} from './ui.js';
+import {Q} from './questions.js'; import {getApi,demoMode} from './db.js'; import {el,logos,brand,tot,qrSvg,voteUrl} from './ui.js';
 const api=await getApi(); let ctl={q:0,revealed:true}, counts=Q.map(()=>[0,0,0,0]), user=null, auto=false, timer=null, armed=false, msg='';
 const root=document.getElementById('root');
 function csv(){const rows=[['pregunta','tipo','opcion','votos','porcentaje']];Q.forEach((q,i)=>{const t=tot(counts[i]);q.o.forEach((o,k)=>rows.push([q.q,q.tag,o,counts[i][k],t?Math.round(counts[i][k]*1000/t)/10:0]))});
@@ -14,7 +13,7 @@ const set=c=>api.setControl(c).catch(e=>{msg='No se pudo guardar: '+e.message;re
 const secsOf=()=>Math.max(3,+ctl.secs||10);
 function setAuto(on){auto=on;clearInterval(timer);if(on)timer=setInterval(()=>set({q:((ctl.q||0)+1)%Q.length,revealed:true}),secsOf()*1000);render()}
 function render(){
- root.replaceChildren(); root.append(logos(), el('h1','', 'Panel de control'));
+ root.replaceChildren(); root.append(logos(), brand(), el('h1','', 'Panel de control'));
  if(demoMode) root.append(el('p','sub','MODO DEMO · sin Firebase configurado: los votos viven solo en este navegador.'));
  if(!user){
   const c=el('div','card'); c.append(el('h2','','Ingresar'));

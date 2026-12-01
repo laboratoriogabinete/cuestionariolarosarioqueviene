@@ -1,18 +1,17 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="styles.css"><title>Termómetro de la sala</title></head>
 <body><div class="vwrap">
 <div class="vhead" id="vhead"></div>
 <div class="phone" id="phone"></div>
 </div>
 <script type="module">
-import {Q} from './questions.js'; import {getApi,demoMode} from './db.js'; import {el,logos,bars,reveal,tot} from './ui.js';
+import {Q} from './questions.js'; import {getApi,demoMode} from './db.js'; import {el,logos,brand,bars,reveal,tot} from './ui.js';
 const api=await getApi(), N=Q.length, KEY='tm_mine_v1';
 let mine={}, pq=0, draft=null, busy=false, err='', cache={};
 try{mine=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(mine))}catch(e){}};
 try{const c=await api.getControl(); if((mine._epoch||0)!==(c.epoch||0)){mine={_epoch:c.epoch||0};save()}}catch(e){}
-const vh=document.getElementById('vhead'); vh.append(logos(), el('p','vtitle','Termómetro de la sala'), el('p','vsub','Anónimo · sin registro · tu voto se suma al de toda la sala')); 
+const vh=document.getElementById('vhead'); vh.append(logos(), brand(), el('p','vtitle','Termómetro de la sala'), el('p','vsub','Anónimo · sin registro · tu voto se suma al de toda la sala')); 
 if(demoMode){const d=el('span','demo','MODO DEMO'); vh.append(d)}
 async function loadCounts(i){try{cache[i]=await api.getCounts(i)}catch(e){}}
 function render(){

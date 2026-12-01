@@ -9,6 +9,11 @@ export function logos() {
   const b = el('img', 'logo cip'); b.src = 'logo-cippec.png'; b.alt = 'CIPPEC';
   d.append(a, b); return d;
 }
+export function brand() {
+  const d = el('div', 'brand');
+  d.append(el('p', 'pre', 'Conversaciones de una ciudad autónoma'), el('p', 'bt', 'La Rosario que viene'), el('p', 'theme', 'Rosario en marcha: trabajar, educar e incluir'));
+  return d;
+}
 export function bars(i, a, cls, showRight) {
   const box = el('div', cls || ''), q = Q[i];
   q.o.forEach((o, k) => {

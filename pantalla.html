@@ -1,12 +1,11 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="styles.css"><title>Pantalla · Termómetro de la sala</title>
 <script src="qrcode.js"></script></head>
 <body class="fs"><div class="wrap"><div id="top"></div><div class="screen" id="screen"></div></div>
 <script type="module">
-import {Q} from './questions.js'; import {getApi,demoMode} from './db.js'; import {el,logos,bars,reveal,tot,COL,qrSvg,voteUrl} from './ui.js';
+import {Q} from './questions.js'; import {getApi,demoMode} from './db.js'; import {el,logos,brand,bars,reveal,tot,COL,qrSvg,voteUrl} from './ui.js';
 const api=await getApi(), CAP=200; let counts=Q.map(()=>[0,0,0,0]), ctl={q:0,revealed:true};
-document.getElementById('top').append(logos());
+{const row=el('div','toprow'); row.append(brand(), logos()); document.getElementById('top').append(row)}
 function render(){
  const s=document.getElementById('screen'); s.replaceChildren(); const i=Math.min(Math.max(ctl.q||0,0),Q.length-1), q=Q[i], a=counts[i], n=tot(a);
  const head=el('div','g-head'); head.append(el('span','tag',q.tag+' · '+(i+1)+'/'+Q.length), el('h2','q',q.q)); s.append(head);
