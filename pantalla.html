@@ -1,0 +1,31 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="styles.css"><title>Pantalla · Termómetro de la sala</title>
+<script src="qrcode.js"></script></head>
+<body class="fs"><div class="wrap"><div id="top"></div><div class="screen" id="screen"></div></div>
+<script type="module">
+import {Q} from './questions.js'; import {getApi,demoMode} from './db.js'; import {el,logos,bars,reveal,tot,COL,qrSvg,voteUrl} from './ui.js';
+const api=await getApi(), CAP=200; let counts=Q.map(()=>[0,0,0,0]), ctl={q:0,revealed:true};
+document.getElementById('top').append(logos());
+function render(){
+ const s=document.getElementById('screen'); s.replaceChildren(); const i=Math.min(Math.max(ctl.q||0,0),Q.length-1), q=Q[i], a=counts[i], n=tot(a);
+ const head=el('div','g-head'); head.append(el('span','tag',q.tag+' · '+(i+1)+'/'+Q.length), el('h2','q',q.q)); s.append(head);
+ const side=el('div','g-side'); const qr=el('div','qr'); const svg=qrSvg(voteUrl()); if(svg)qr.innerHTML=svg; qr.append(el('span','','Escaneá y votá')); side.append(qr);
+ const mid=el('div','g-bars');
+ if(!n) mid.append(el('p','empty','Esperando las primeras respuestas… escaneá el QR y sumá la tuya.'));
+ else mid.append(bars(i,a,'sbars',!!ctl.revealed));
+ s.append(mid);
+ const d=el('div','dots');
+ for(let j=0;j<CAP;j++){const dot=document.createElement('i'); if(n&&j<Math.min(n,CAP)){const idx=Math.floor(j*n/Math.min(n,CAP)); let acc=0,kk=0; while(kk<a.length-1&&idx>=(acc+=a[kk]))kk++; dot.style.background='var('+COL[kk%8]+')'} d.append(dot)}
+ side.append(d);
+ const c=el('div','count',String(n)); c.append(el('small','',n>CAP?'respuestas · los '+CAP+' puntos muestran la proporción de la sala':'respuestas · cada punto es una persona')); side.append(c);
+ if(demoMode){const dm=el('span','demo','MODO DEMO'); dm.style.alignSelf='flex-start'; side.append(dm)}
+ s.append(side);
+ if(n&&q.type==='tr'&&ctl.revealed){const r=reveal(i); r.classList.add('g-reveal'); s.append(r)}
+}
+const AUTO=Math.max(0,+new URLSearchParams(location.search).get('auto')||0); let local=0;
+api.subscribeCounts(c=>{counts=c;render()});
+api.subscribeControl(c=>{ctl=AUTO?{...c,q:local,revealed:true}:c;render()});
+if(AUTO) setInterval(()=>{local=(local+1)%Q.length;ctl={...ctl,q:local,revealed:true};render()},AUTO*1000);
+render();
+</script></body></html>

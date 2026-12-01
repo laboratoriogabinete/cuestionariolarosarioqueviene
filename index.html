@@ -1,0 +1,39 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="styles.css"><title>Termómetro de la sala</title></head>
+<body><div class="vwrap">
+<div class="vhead" id="vhead"></div>
+<div class="phone" id="phone"></div>
+</div>
+<script type="module">
+import {Q} from './questions.js'; import {getApi,demoMode} from './db.js'; import {el,logos,bars,reveal,tot} from './ui.js';
+const api=await getApi(), N=Q.length, KEY='tm_mine_v1';
+let mine={}, pq=0, draft=null, busy=false, err='', cache={};
+try{mine=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(mine))}catch(e){}};
+try{const c=await api.getControl(); if((mine._epoch||0)!==(c.epoch||0)){mine={_epoch:c.epoch||0};save()}}catch(e){}
+const vh=document.getElementById('vhead'); vh.append(logos(), el('p','vtitle','Termómetro de la sala'), el('p','vsub','Anónimo · sin registro · tu voto se suma al de toda la sala')); 
+if(demoMode){const d=el('span','demo','MODO DEMO'); vh.append(d)}
+async function loadCounts(i){try{cache[i]=await api.getCounts(i)}catch(e){}}
+function render(){
+ const p=document.getElementById('phone'); p.replaceChildren(); const q=Q[pq], voted=mine[pq]!=null;
+ const bar=el('div','pbar'); bar.append(el('span','','Pregunta '+(pq+1)+' de '+N)); p.append(bar);
+ const pr=el('div','prog'); Q.forEach((_,i)=>pr.append(el('i',i===pq?'on':(mine[i]!=null?'done':'')))); p.append(pr);
+ p.append(el('span','tag',q.tag), el('h2','q',q.q));
+ if(!voted){
+  q.o.forEach((o,k)=>{const b=el('button','opt',o); b.setAttribute('aria-pressed',draft===k); b.onclick=()=>{draft=k;err='';render()}; p.append(b)});
+  const s=el('button','pri opt', busy?'Enviando…':'Enviar mi voto'); s.style.textAlign='center'; s.disabled=draft==null||busy;
+  s.onclick=async()=>{busy=true;err='';render();try{await api.vote(pq,draft);mine[pq]=draft;save();draft=null;await loadCounts(pq)}catch(e){err='No pudimos enviar tu voto. Revisá tu conexión y probá de nuevo.'}busy=false;render()};
+  p.append(s); if(err)p.append(el('p','err',err));
+ }else{
+  const a=cache[pq]; if(a&&tot(a)){p.append(bars(pq,a,'',true)); p.append(el('p','thanks','Respondieron '+tot(a)+' personas. Tu voto: “'+q.o[mine[pq]]+'”.'))} else p.append(el('p','thanks','¡Gracias! Tu voto: “'+q.o[mine[pq]]+'”.'));
+  const rf=el('button','', 'Actualizar resultados'); rf.style.marginTop='8px'; rf.onclick=async()=>{await loadCounts(pq);render()}; p.append(rf);
+  if(q.type==='tr') p.append(reveal(pq));
+ }
+ const nav=el('div','nav'), a=el('button','','←'), b=el('button','',pq<N-1?'Siguiente →':'Listo');
+ a.disabled=pq===0; a.onclick=()=>{pq--;draft=null;err='';go()}; b.disabled=pq===N-1; b.onclick=()=>{pq++;draft=null;err='';go()};
+ nav.append(a,b); p.append(nav);
+}
+async function go(){ if(mine[pq]!=null&&!cache[pq]) await loadCounts(pq); render(); }
+pq=Q.findIndex((_,i)=>mine[i]==null); if(pq<0)pq=0; go();
+</script></body></html>

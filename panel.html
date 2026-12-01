@@ -1,0 +1,49 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="styles.css"><title>Panel · Termómetro de la sala</title>
+<script src="qrcode.js"></script></head>
+<body><div class="wrap"><div id="root"></div></div>
+<script type="module">
+import {Q} from './questions.js'; import {getApi,demoMode} from './db.js'; import {el,logos,tot,qrSvg,voteUrl} from './ui.js';
+const api=await getApi(); let ctl={q:0,revealed:true}, counts=Q.map(()=>[0,0,0,0]), user=null, auto=false, secs=20, timer=null, armed=false, msg='';
+const root=document.getElementById('root');
+function csv(){const rows=[['pregunta','tipo','opcion','votos','porcentaje']];Q.forEach((q,i)=>{const t=tot(counts[i]);q.o.forEach((o,k)=>rows.push([q.q,q.tag,o,counts[i][k],t?Math.round(counts[i][k]*1000/t)/10:0]))});
+ return '﻿'+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n')}
+function download(){const b=new Blob([csv()],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='termometro-resultados.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+const set=c=>api.setControl(c).catch(e=>{msg='No se pudo guardar: '+e.message;render()});
+function setAuto(on){auto=on;clearInterval(timer);if(on)timer=setInterval(()=>set({q:((ctl.q||0)+1)%Q.length,revealed:true}),secs*1000);render()}
+function render(){
+ root.replaceChildren(); root.append(logos(), el('h1','', 'Panel de control'));
+ if(demoMode) root.append(el('p','sub','MODO DEMO · sin Firebase configurado: los votos viven solo en este navegador.'));
+ if(!user){
+  const c=el('div','card'); c.append(el('h2','','Ingresar'));
+  const r=el('div','row'), e=el('input'), p=el('input'); e.type='email'; e.placeholder='Email'; p.type='password'; p.placeholder='Contraseña';
+  const b=el('button','pri','Entrar'); b.onclick=async()=>{try{await api.login(e.value,p.value);msg=''}catch(x){msg='Email o contraseña incorrectos.';render()}};
+  const g=el('button','pri','Entrar con Google'); g.onclick=async()=>{try{await api.loginGoogle();msg=''}catch(x){msg='No se pudo entrar con Google: '+(x.code||x.message);render()}};
+  const r0=el('div','row'); r0.append(g); c.append(r0); c.append(el('p','sub','O con email y contraseña:'));
+  r.append(e,p,b); c.append(r); if(msg)c.append(el('p','err',msg)); root.append(c); return;
+ }
+ const g=el('div','pgrid'); root.append(g);
+ const c1=el('div','card'); c1.append(el('h2','','Pregunta en pantalla'));
+ const ql=el('div','qlist'); Q.forEach((q,i)=>{const b=el('button','',(i+1)+'. '+q.q+'  ('+tot(counts[i])+' resp.)'); b.setAttribute('aria-pressed',(ctl.q||0)===i); b.onclick=()=>set({q:i,revealed:true}); ql.append(b)}); c1.append(ql);
+ const r1=el('div','row'); r1.style.marginTop='12px';
+ const pv=el('button','','← Anterior'); pv.onclick=()=>set({q:((ctl.q||0)-1+Q.length)%Q.length,revealed:true});
+ const nx=el('button','','Siguiente →'); nx.onclick=()=>set({q:((ctl.q||0)+1)%Q.length,revealed:true});
+ const rv=el('button','',ctl.revealed?'Ocultar dato':'Revelar dato'); rv.setAttribute('aria-pressed',!!ctl.revealed); rv.disabled=Q[ctl.q||0].type!=='tr'; rv.onclick=()=>set({revealed:!ctl.revealed});
+ r1.append(pv,nx,rv); c1.append(r1);
+ const r2=el('div','row'); r2.style.marginTop='10px'; const ab=el('button','','Rotación automática cada '+secs+' s'); ab.setAttribute('aria-pressed',auto); ab.onclick=()=>setAuto(!auto); r2.append(ab,el('span','sub','Dejá esta página abierta mientras rota.')); c1.append(r2); g.append(c1);
+ const c2=el('div','card'); c2.append(el('h2','','Sala')); 
+ const r3=el('div','row'); const ex=el('button','','Descargar resultados (CSV)'); ex.onclick=download;
+ const rs=el('button','danger',armed?'¿Seguro? Se borran todos los votos. Tocá de nuevo':'Preparar / reiniciar sala'); rs.setAttribute('aria-pressed',armed); rs.onclick=async()=>{if(!armed){armed=true;render();setTimeout(()=>{armed=false;render()},5000);return}armed=false;try{await api.resetAll();msg='Sala lista: todos los contadores en cero.'}catch(x){msg='No se pudo reiniciar: '+x.message}render()};
+ r3.append(ex,rs); c2.append(r3);
+ if(demoMode){const sm=el('button','','Simular 200 votos por pregunta'); sm.style.marginTop='10px'; sm.onclick=()=>api.simulate(); c2.append(sm)}
+ if(msg)c2.append(el('p','sub',msg)); g.append(c2);
+ const c3=el('div','card'); c3.append(el('h2','','Enlaces'));
+ const base=new URL('.',location.href).href;
+ [['Pantalla (proyectar)',base+'pantalla.html'],['Votación (QR)',voteUrl()]].forEach(([t,u])=>{const row=el('p','mono'); const a=el('a','',t+': '+u); a.href=u; a.target='_blank'; row.append(a); c3.append(row)});
+ const svg=qrSvg(voteUrl()); if(svg){const q=el('div'); q.style.cssText='width:150px;background:#fff;padding:8px;border-radius:12px'; q.innerHTML=svg; c3.append(q)}
+ g.append(c3);
+ const lo=el('button','','Salir'); lo.onclick=()=>api.logout(); root.append(lo);
+}
+api.onAuth(u=>{user=u;render()}); api.subscribeCounts(c=>{counts=c;if(user)render()}); api.subscribeControl(c=>{ctl=c;if(user)render()}); render();
+</script></body></html>
