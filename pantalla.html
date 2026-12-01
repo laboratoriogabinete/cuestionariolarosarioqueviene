@@ -23,9 +23,9 @@ function render(){
  s.append(side);
  if(n&&q.type==='tr'&&ctl.revealed){const r=reveal(i); r.classList.add('g-reveal'); s.append(r)}
 }
-const AUTO=Math.max(0,+new URLSearchParams(location.search).get('auto')||0); let local=0;
+const PARAM=new URLSearchParams(location.search), AUTO=PARAM.has('auto'); let local=0, secs=Math.max(3,+PARAM.get('auto')||10), timer=null;
+function arm(){clearInterval(timer); if(AUTO) timer=setInterval(()=>{local=(local+1)%Q.length;ctl={...ctl,q:local,revealed:true};render()},secs*1000)}
 api.subscribeCounts(c=>{counts=c;render()});
-api.subscribeControl(c=>{ctl=AUTO?{...c,q:local,revealed:true}:c;render()});
-if(AUTO) setInterval(()=>{local=(local+1)%Q.length;ctl={...ctl,q:local,revealed:true};render()},AUTO*1000);
-render();
+api.subscribeControl(c=>{const ns=Math.max(3,+c.secs||secs); if(ns!==secs){secs=ns;arm()} ctl=AUTO?{...c,q:local,revealed:true}:c;render()});
+arm(); render();
 </script></body></html>
